@@ -11,9 +11,9 @@ Edicion ligera y de interfaz solida del procesador de audio espacial DSP para Li
 
 **Carnotaurus Audio** comparte el motor DSP espacial sobre PipeWire y la organizacion de pestanas de la familia **T-Rex Audio Spatial**, pero en una edicion ligera con interfaz solida y sin visualizador CAVA ni sobrecarga grafica:
 
-- [Vista General y Ecualizador](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h47m15s_screenshot.jpg)
-- [Pruebas 360° y Radar Envolvente](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h49m41s_screenshot.jpg)
-- [Configuracion y Estilos](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h50m05s_screenshot.jpg)
+- [Vista General y Ecualizador](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h47m15s_screenshot.png)
+- [Pruebas 360° y Radar Envolvente](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h49m41s_screenshot.png)
+- [Configuracion y Estilos](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h50m05s_screenshot.png)
 
 ## Arquitectura modular
 - `src-tauri/src/`: backend Rust en 7 modulos funcionales + motor `dsp/` y `pw_node.rs`.
