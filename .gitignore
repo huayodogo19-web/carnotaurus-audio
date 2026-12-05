@@ -1,0 +1,14 @@
+# Security & build hygiene
+node_modules/
+src-tauri/target/
+release/
+*.log
+*.deb
+*.AppImage
+*.tar.gz
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.secret

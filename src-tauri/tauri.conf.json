@@ -1,0 +1,64 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "carnotaurus-audio",
+  "version": "1.0.0",
+  "identifier": "io.carnotaurus.audio",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "CARNOTAURUS AUDIO — Snapshot 1.0",
+        "url": "index.html",
+        "width": 1040,
+        "height": 840,
+        "minWidth": 900,
+        "minHeight": 720,
+        "transparent": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "deb",
+      "rpm"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Music",
+    "shortDescription": "Lightweight PipeWire 7.1 spatial audio DSP and EQ (Snapshot 1.0)",
+    "longDescription": "Lightweight real-time PipeWire 7.1 spatial audio engine with 10-band and 32-band equalizers.",
+    "linux": {
+      "deb": {
+        "depends": [
+          "pipewire",
+          "pipewire-pulse",
+          "wireplumber"
+        ]
+      },
+      "rpm": {
+        "depends": [
+          "pipewire",
+          "pipewire-pulseaudio",
+          "wireplumber"
+        ]
+      }
+    },
+    "license": "GPL-3.0-only",
+    "publisher": "huaydogo",
+    "copyright": "Copyright (c) 2026 huaydogo"
+  },
+  "mainBinaryName": "carnotaurus-audio"
+}
