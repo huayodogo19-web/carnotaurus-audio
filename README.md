@@ -43,3 +43,25 @@ Si este software te resulta util y quieres apoyar su desarrollo independiente, p
 - **Ko-fi:** [https://ko-fi.com/huaydog19](https://ko-fi.com/huaydog19)
 
 > Las donaciones son estrictamente voluntarias y no constituyen una compra comercial, soporte garantizado ni garantia adicional (ver [DISCLAIMER.md](DISCLAIMER.md)).
+
+## Familia DSP y descarga oficial
+
+| Proyecto | Plataforma | Enfoque | Release |
+|---|---|---|---|
+| **T-Rex Audio Spatial** | Linux (`PipeWire`) | Completo: transparencia, temas dinamicos, multimedia y CAVA | [v1.0.0](https://github.com/huayodogo19-web/trex-audio-spatial/releases/tag/v1.0.0) |
+| **Carnotaurus Audio** | Linux (`PipeWire`) | Ligero: interfaz solida, bajo consumo, sin CAVA | [v1.0.0](https://github.com/huayodogo19-web/carnotaurus-audio/releases/tag/v1.0.0) |
+| **Raptor Spatial Audio** | Android | 100% offline, sin permiso `INTERNET`, `allowBackup=false` | [v1.0.0-snapshot.2](https://github.com/huayodogo19-web/raptor-spatial-audio/releases/tag/v1.0.0-snapshot.2) |
+
+### Verificar integridad (`SHA256SUMS.txt`)
+
+Descarga tu paquete y `SHA256SUMS.txt` desde **Releases** y verifica antes de instalar:
+
+```bash
+sha256sum -c SHA256SUMS.txt
+```
+
+### Instalacion en Linux
+
+- **Arch / CachyOS / EndeavourOS (`.pkg.tar.zst`):** `sudo pacman -U carnotaurus-audio-1.0.0-1-x86_64.pkg.tar.zst`
+- **Debian / Ubuntu / Mint (`.deb`):** `sudo apt install ./carnotaurus-audio_1.0.0_amd64.deb`
+- **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.0.0-1.x86_64.rpm`
