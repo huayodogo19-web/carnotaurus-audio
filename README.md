@@ -1,7 +1,30 @@
-# Tauri + Vanilla
+# Carnotaurus Audio
 
-This template should help get you started developing with Tauri in vanilla HTML, CSS and Javascript.
+Edicion ligera y de interfaz solida del procesador de audio espacial DSP para Linux sobre **PipeWire**, construida con **Rust + Tauri v2**.
 
-## Recommended IDE Setup
+## Caracteristicas principales
+- Motor DSP espacial en tiempo real (7.1, 5.1, 2.1) con menor carga grafica y modo solido.
+- Ecualizador grafico de 10 bandas, ecualizador parametrico (PEQ), Auto-Preamp y pruebas 360 grados.
+- Mini-ventana rapida para Waybar y arranque automatico opcional.
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+## Arquitectura modular
+- `src-tauri/src/`: backend Rust en 7 modulos funcionales + motor `dsp/` y `pw_node.rs`.
+- `src/js/`: 10 modulos ES nativos.
+- `src/styles/`: 9 hojas CSS (incluyendo `solid.css`).
+
+## Compilacion local (Linux)
+```bash
+npm install
+npm run tauri dev      # Desarrollo
+npm run tauri build    # Paquete release
+```
+
+## Seguridad y privacidad
+- Procesamiento DSP **100% local**. Sin API keys, tokens de IA ni credenciales embebidas.
+- Validacion estricta de subprocesos, rutas `.sofa` y permisos minimos de Tauri (`core:default`).
+- Detalles en [SECURITY.md](SECURITY.md).
+
+## Descargo de responsabilidad y licencia
+Revisa las recomendaciones de volumen seguro en [DISCLAIMER.md](DISCLAIMER.md).
+
+Distribuido bajo licencia **MIT** ([LICENSE](LICENSE)) - tal cual (`AS IS`), sin garantias.
