@@ -6,7 +6,7 @@ use crate::dsp::chain::PersistedConfig;
 use crate::state::{AppState, snapshot_save_emit};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-const RUN_KEY: &str = "HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE_NAME: &str = "CarnotaurusAudio";
 
 pub(crate) fn sync_autostart_file(enabled: bool) {

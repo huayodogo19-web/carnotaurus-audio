@@ -14,7 +14,7 @@ const RING_MASK: usize = RING_CAP - 1;
 static OUTPUT_GEN: AtomicU64 = AtomicU64::new(1);
 static PREFERRED_OUTPUT: OnceLock<Mutex<String>> = OnceLock::new();
 
-fn preferred_output_slot() -> &Mutex<String> {
+fn preferred_output_slot() -> &'static Mutex<String> {
     PREFERRED_OUTPUT.get_or_init(|| Mutex::new(String::new()))
 }
 
