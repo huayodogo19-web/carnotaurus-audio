@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CARNOTAURUS AUDIO v1.1.0</title>
+    <title>CARNOTAURUS AUDIO v1.1.2</title>
     <link rel="stylesheet" href="styles.css" />
     <script type="module" src="main.js" defer></script>
   </head>
@@ -13,7 +13,7 @@
         <div class="brand">
           <div class="logo-ring"><span id="logo-mode">7.1</span></div>
           <div>
-            <h1>CARNOTAURUS AUDIO <span class="ver-tag">v1.1.0</span></h1>
+            <h1>CARNOTAURUS AUDIO <span class="ver-tag">v1.1.2</span></h1>
             <p class="subtitle" id="status-text">PipeWire 48 kHz · Motor Espacial Activo</p>
           </div>
         </div>
@@ -395,6 +395,16 @@
           <div class="section-head" style="margin-top: 12px;">
             <span class="hint-line">¿Quieres repasar las funciones de Carnotaurus Audio?</span>
             <button id="open-tutorial-settings-btn" class="ghost-btn" type="button">Ver guía rápida</button>
+          </div>
+          <div class="section-head" style="margin-top: 12px; gap: 10px; flex-wrap: wrap;">
+            <div>
+              <strong>Actualizaciones (Manual)</strong>
+              <div class="hint-line" id="update-status-text" style="margin: 2px 0 0;">Sin conexiones automáticas · Revisa solo al pulsar</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button id="check-updates-btn" class="ghost-btn" type="button">Buscar actualizaciones</button>
+              <button id="open-release-btn" class="accent-btn hidden" type="button">Abrir descarga</button>
+            </div>
           </div>
         </section>
         <section class="panel">

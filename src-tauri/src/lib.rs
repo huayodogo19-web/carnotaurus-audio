@@ -7,6 +7,7 @@ mod ipc;
 mod media;
 mod outputs;
 mod state;
+mod updates;
 mod visualizer;
 
 pub use state::socket_path;
@@ -107,6 +108,8 @@ pub fn run() {
             autostart::set_autostart,
             commands::set_quantum_frames,
             commands::set_call_auto_bypass,
+            updates::check_for_updates,
+            updates::open_release_url,
             media::get_media_state,
             media::media_control,
             media::media_seek,

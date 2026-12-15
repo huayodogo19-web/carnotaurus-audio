@@ -197,7 +197,43 @@ const ES_TO_EN = {
   "Tus Presets Guardados": "Saved Presets",
   "Sin presets propios guardados.": "No custom presets saved.",
   "Abrir Panel": "Open Panel",
-  "Salir": "Quit"
+  "Salir": "Quit",
+
+  "Bocinas": "Speakers",
+  "Monitor": "Monitor",
+  "Modo Noche": "Night Mode",
+  "Suaviza explosiones y picos manteniendo voces claras": "Softens explosions and peaks while keeping voices clear",
+  "Balance L / R": "L / R Balance",
+  "Centro (0.0 dB)": "Center (0.0 dB)",
+
+  "Auto-Bypass en llamadas (PipeWire)": "Call Auto-Bypass (PipeWire)",
+  "Envía Discord, Zoom, Teams y Meet directo al hardware con latencia cero (0% CPU en reposo)": "Routes Discord, Zoom, Teams, and Meet straight to hardware with zero latency (0% idle CPU)",
+  "Latencia del Motor PipeWire (Quantum)": "PipeWire Engine Latency (Quantum)",
+  "256 · Baja (5.3 ms)": "256 · Low (5.3 ms)",
+  "512 · Equilibrada": "512 · Balanced",
+  "1024 · Ahorro CPU": "1024 · CPU Saver",
+
+  "Guía rápida de Carnotaurus Audio": "Carnotaurus Audio Quick Guide",
+  "¿Quieres repasar las funciones de Carnotaurus Audio?": "Want to review Carnotaurus Audio features?",
+  "Ver guía rápida": "Open Quick Guide",
+
+  "Actualizaciones (Manual)": "Updates (Manual)",
+  "Sin conexiones automáticas · Revisa solo al pulsar": "No automatic connections · Checks only on click",
+  "Buscar actualizaciones": "Check for updates",
+  "Abrir descarga": "Open download",
+
+  "Sakura Neón": "Sakura Neon",
+  "SAKURA NEÓN": "SAKURA NEON",
+  "Rosa neón vibrante sobre oscuro sólido": "Vibrant neon pink on solid dark",
+  "Sakura Nocturno": "Sakura Night",
+  "SAKURA NOCTURNO": "SAKURA NIGHT",
+  "Rosa cerezo suave con alto contraste": "Soft cherry pink with high contrast",
+  "Rose Gold": "Rose Gold",
+  "ROSE GOLD": "ROSE GOLD",
+  "Rosa metálico cálido sobre grafito": "Warm metallic rose on graphite",
+  "Magenta Velvet": "Magenta Velvet",
+  "MAGENTA VELVET": "MAGENTA VELVET",
+  "Fucsia profundo y violeta oscuro": "Deep fuchsia and dark violet"
 };
 
 const HINT_EN = {
@@ -225,7 +261,7 @@ export function applyLanguage(lang) {
   while ((node = walker.nextNode())) {
     const parent = node.parentElement;
     if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE") continue;
-    if (parent.closest(".hint-line")) continue;
+    if (parent.closest("p.hint-line")) continue;
 
     const raw = node.nodeValue || "";
     const trimmed = raw.trim();
@@ -267,7 +303,7 @@ export function applyLanguage(lang) {
     }
   });
 
-  document.querySelectorAll(".hint-line").forEach((el) => {
+  document.querySelectorAll("p.hint-line").forEach((el) => {
     const tab = el.closest(".tab-view");
     const id = tab ? tab.id : "";
     if (!HINT_EN[id]) return;

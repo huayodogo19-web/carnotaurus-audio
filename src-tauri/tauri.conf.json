@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "carnotaurus-audio",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "identifier": "io.carnotaurus.audio",
   "build": {
     "frontendDist": "../src"
@@ -11,7 +11,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "CARNOTAURUS AUDIO v1.1.0",
+        "title": "CARNOTAURUS AUDIO v1.1.2",
         "url": "index.html",
         "width": 1040,
         "height": 840,
@@ -38,7 +38,7 @@
       "icons/icon.ico"
     ],
     "category": "Music",
-    "shortDescription": "Lightweight PipeWire 7.1 spatial audio DSP and EQ (v1.1.0)",
+    "shortDescription": "Lightweight PipeWire 7.1 spatial audio DSP and EQ (v1.1.2)",
     "longDescription": "Lightweight real-time PipeWire 7.1 spatial audio engine with 10-band and 32-band equalizers.",
     "linux": {
       "deb": {

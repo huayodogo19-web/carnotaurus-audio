@@ -163,7 +163,9 @@ if (balanceSliderEl) {
     const val = parseFloat(balanceSliderEl.value);
     const pill = document.getElementById("balance-pill");
     if (pill) {
-      if (Math.abs(val) < 0.05) pill.textContent = "Centro (0.0 dB)";
+      const isEn = appState.config && appState.config.language === "en";
+      if (Math.abs(val) < 0.05) pill.textContent = isEn ? "Center (0.0 dB)" : "Centro (0.0 dB)";
+      else if (isEn) pill.textContent = val < 0 ? `Left ${Math.abs(val).toFixed(1)} dB` : `Right ${val.toFixed(1)} dB`;
       else pill.textContent = val < 0 ? `Izq ${Math.abs(val).toFixed(1)} dB` : `Der ${val.toFixed(1)} dB`;
     }
     appState.config = await invoke("set_balance_db", { value: val });
@@ -195,3 +197,55 @@ document.querySelectorAll("#quantum-segmented button").forEach((btn) => {
 });
 
 initTutorial();
+
+// Verificador manual de actualizaciones (0% red en reposo)
+const checkUpdatesBtn = document.getElementById("check-updates-btn");
+const openReleaseBtn = document.getElementById("open-release-btn");
+const updateStatusText = document.getElementById("update-status-text");
+let pendingReleaseUrl = "";
+
+if (checkUpdatesBtn && updateStatusText) {
+  checkUpdatesBtn.addEventListener("click", async () => {
+    const isEn = appState.config && appState.config.language === "en";
+    checkUpdatesBtn.disabled = true;
+    if (openReleaseBtn) openReleaseBtn.classList.add("hidden");
+    updateStatusText.textContent = isEn ? "Checking GitHub Releases..." : "Consultando GitHub Releases...";
+    try {
+      const res = await invoke("check_for_updates");
+      if (res.update_available) {
+        pendingReleaseUrl = res.release_url || "";
+        updateStatusText.textContent = isEn
+          ? `New version available: v${res.latest_version} (installed: v${res.current_version})`
+          : `Nueva versión disponible: v${res.latest_version} (instalada: v${res.current_version})`;
+        if (openReleaseBtn) openReleaseBtn.classList.remove("hidden");
+      } else {
+        pendingReleaseUrl = "";
+        updateStatusText.textContent = isEn
+          ? `Up to date (v${res.current_version})`
+          : `Ya tienes la última versión (v${res.current_version})`;
+      }
+    } catch (err) {
+      pendingReleaseUrl = "";
+      const rawErr = String(err);
+      if (isEn) {
+        if (rawErr.includes("No se pudo conectar")) updateStatusText.textContent = "Could not connect to GitHub Releases.";
+        else if (rawErr.includes("Release publicado")) updateStatusText.textContent = "No GitHub Release published yet.";
+        else if (rawErr.includes("Límite de consultas")) updateStatusText.textContent = "GitHub rate limit reached. Try again later.";
+        else updateStatusText.textContent = rawErr;
+      } else {
+        updateStatusText.textContent = rawErr;
+      }
+    } finally {
+      checkUpdatesBtn.disabled = false;
+    }
+  });
+}
+
+if (openReleaseBtn) {
+  openReleaseBtn.addEventListener("click", async () => {
+    if (!pendingReleaseUrl) return;
+    try {
+      await invoke("open_release_url", { url: pendingReleaseUrl });
+    } catch (_) {}
+  });
+}

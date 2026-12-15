@@ -10,16 +10,17 @@ export function renderMeta() {
   if (!appState.config) return;
   const s = appState.config.active;
 
-  logoMode.textContent = MODE_BADGES[s.spatial] || "7.1";
-  masterBtn.classList.toggle("active", s.master_enabled);
   const lang = (appState.config && appState.config.language) || "en";
+  const modeLabel = tr(MODE_BADGES[s.spatial] || "7.1", lang);
+  logoMode.textContent = modeLabel;
+  masterBtn.classList.toggle("active", s.master_enabled);
   masterLabel.textContent = s.master_enabled ? tr("ENCENDIDO", lang) : tr("APAGADO", lang);
   appEl.classList.toggle("bypassed", !s.master_enabled);
 
   const hpLabel = s.headphone_type === "inear" ? "In-Ear" : tr("Diadema", lang);
   const eqTag = s.eq_mode === "parametric" ? tr("PEQ Pro", lang) : tr("EQ 10B", lang);
   statusText.textContent = s.master_enabled
-    ? `PipeWire 48 kHz · ${MODE_BADGES[s.spatial] || "7.1"} · ${hpLabel} · ${eqTag}`
+    ? `PipeWire 48 kHz · ${modeLabel} · ${hpLabel} · ${eqTag}`
     : tr("PipeWire 48 kHz · Paso Directo (Bypass)", lang);
 
   activeProfilePill.textContent = appState.activeSavedName
@@ -77,7 +78,8 @@ export function renderMeta() {
   const balVal = Number(s.balance_db ?? 0);
   if (balSlider) balSlider.value = String(balVal);
   if (balPill) {
-    if (Math.abs(balVal) < 0.05) balPill.textContent = "Centro (0.0 dB)";
+    if (Math.abs(balVal) < 0.05) balPill.textContent = lang === "en" ? "Center (0.0 dB)" : "Centro (0.0 dB)";
+    else if (lang === "en") balPill.textContent = balVal < 0 ? `Left ${Math.abs(balVal).toFixed(1)} dB` : `Right ${balVal.toFixed(1)} dB`;
     else balPill.textContent = balVal < 0 ? `Izq ${Math.abs(balVal).toFixed(1)} dB` : `Der ${balVal.toFixed(1)} dB`;
   }
   toggleEq.checked = s.eq_enabled;

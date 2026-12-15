@@ -52,7 +52,7 @@ If you find this software useful and want to support independent development, yo
 | Project | Platform | Focus | Release |
 |---|---|---|---|
 | **T-Rex Audio Spatial** | Linux (`PipeWire`) | Full edition: transparency, dynamic themes, media controls, and CAVA | [v1.0.0](https://github.com/huayodogo19-web/trex-audio-spatial/releases/tag/v1.0.0) |
-| **Carnotaurus Audio** | Linux (`PipeWire`) | Lightweight: solid interface, low resource usage, no CAVA | [v1.1.0](https://github.com/huayodogo19-web/carnotaurus-audio/releases/tag/v1.1.0) |
+| **Carnotaurus Audio** | Linux (`PipeWire`) | Lightweight: solid interface, low resource usage, no CAVA | [v1.1.2](https://github.com/huayodogo19-web/carnotaurus-audio/releases/tag/v1.1.2) |
 | **Raptor Spatial Audio** | Android | 100% offline, no `INTERNET` permission, `allowBackup=false` | [v1.0.0-snapshot.2](https://github.com/huayodogo19-web/raptor-spatial-audio/releases/tag/v1.0.0-snapshot.2) |
 
 ### Verify Integrity (`SHA256SUMS.txt`)
@@ -65,6 +65,6 @@ sha256sum -c SHA256SUMS.txt
 
 ### Linux Installation
 
-- **Arch / CachyOS / EndeavourOS (`.pkg.tar.zst`):** `sudo pacman -U carnotaurus-audio-1.1.0-1-x86_64.pkg.tar.zst`
-- **Debian / Ubuntu / Mint (`.deb`):** `sudo apt install ./carnotaurus-audio_1.1.0_amd64.deb`
-- **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.1.0-1.x86_64.rpm`
+- **Arch / CachyOS / EndeavourOS (`.pkg.tar.zst`):** `sudo pacman -U carnotaurus-audio-1.1.2-1-x86_64.pkg.tar.zst`
+- **Debian / Ubuntu / Mint (`.deb`):** `sudo apt install ./carnotaurus-audio_1.1.2_amd64.deb`
+- **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.1.2-1.x86_64.rpm`
