@@ -26,18 +26,39 @@ pub struct AppState {
 }
 
 pub(crate) fn config_path() -> Option<PathBuf> {
-    std::env::var("HOME")
-        .ok()
-        .map(|h| PathBuf::from(h).join(".config/spatial-audio/config.json"))
+    #[cfg(windows)]
+    {
+        if let Ok(appdata) = std::env::var("APPDATA") {
+            if !appdata.is_empty() {
+                return Some(PathBuf::from(appdata).join("carnotaurus-audio").join("config.json"));
+            }
+        }
+        return std::env::var("USERPROFILE")
+            .ok()
+            .map(|h| PathBuf::from(h).join("AppData").join("Roaming").join("carnotaurus-audio").join("config.json"));
+    }
+    #[cfg(not(windows))]
+    {
+        std::env::var("HOME")
+            .ok()
+            .map(|h| PathBuf::from(h).join(".config/spatial-audio/config.json"))
+    }
 }
 
 pub fn socket_path() -> PathBuf {
-    if let Ok(runtime) = std::env::var("XDG_RUNTIME_DIR") {
-        if !runtime.is_empty() {
-            return PathBuf::from(runtime).join("carnotaurus-audio.sock");
-        }
+    #[cfg(windows)]
+    {
+        return std::env::temp_dir().join("carnotaurus-audio.sock");
     }
-    PathBuf::from("/tmp/carnotaurus-audio.sock")
+    #[cfg(not(windows))]
+    {
+        if let Ok(runtime) = std::env::var("XDG_RUNTIME_DIR") {
+            if !runtime.is_empty() {
+                return PathBuf::from(runtime).join("carnotaurus-audio.sock");
+            }
+        }
+        PathBuf::from("/tmp/carnotaurus-audio.sock")
+    }
 }
 
 pub(crate) fn load_config() -> PersistedConfig {
