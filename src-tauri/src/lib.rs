@@ -11,6 +11,7 @@ mod visualizer;
 
 pub use state::socket_path;
 
+use std::collections::HashSet;
 use std::io::{Write};
 use std::os::unix::net::{UnixStream};
 use std::sync::atomic::{AtomicBool};
@@ -38,7 +39,7 @@ pub fn run() {
         sync_autostart_file(true);
     }
     let shared = Arc::new(SharedDspState::new(initial.active));
-    let engine = AudioEngineHandle::start(shared.clone());
+    let engine = AudioEngineHandle::start_with_quantum(shared.clone(), initial.quantum_frames);
 
     tauri::Builder::default()
         .manage(AppState {
@@ -47,6 +48,9 @@ pub fn run() {
             theme: Mutex::new(initial.theme),
             language: Mutex::new(initial.language),
             autostart: Mutex::new(initial.autostart),
+            quantum_frames: Mutex::new(initial.quantum_frames),
+            call_auto_bypass: Mutex::new(initial.call_auto_bypass),
+            bypassed_call_inputs: Mutex::new(HashSet::new()),
             vis_running: Arc::new(AtomicBool::new(false)),
             vis_child: Arc::new(Mutex::new(None)),
             selected_player: Mutex::new(String::new()),
@@ -55,6 +59,7 @@ pub fn run() {
         })
         .setup(|app| {
             start_ipc_server(app.handle().clone());
+            outputs::start_call_bypass_monitor(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -71,6 +76,8 @@ pub fn run() {
             commands::set_profile,
             commands::set_master,
             commands::set_master_volume,
+            commands::set_balance_db,
+            commands::set_night_mode,
             commands::set_spatial,
             commands::set_headphone,
             commands::set_intensity,
@@ -98,6 +105,8 @@ pub fn run() {
             commands::reset_theme,
             commands::set_language,
             autostart::set_autostart,
+            commands::set_quantum_frames,
+            commands::set_call_auto_bypass,
             media::get_media_state,
             media::media_control,
             media::media_seek,

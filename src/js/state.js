@@ -16,7 +16,7 @@ export const MODE_BADGES = {
   surround71: "7.1",
   surround51: "5.1",
   stereo21: "2.1",
-  bypass: "2.0",
+  speakers: "Bocinas", monitor: "Monitor", bypass: "2.0",
 };
 
 export const SPEAKER_LABELS = ["FL", "FR", "FC", "LFE", "RL", "RR", "SL", "SR"];

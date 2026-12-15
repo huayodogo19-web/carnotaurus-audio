@@ -4,8 +4,10 @@ use std::sync::Mutex;
 
 use super::biquad::{EqFilterType, Equalizer10Band, ParametricBand, ParametricEqualizer};
 use super::dynamics::{
-    db_to_linear, DialogueEnhancer, HeadphoneTuning, LoudnessBoost, StereoLimiter, VolumeLeveler,
+    db_to_linear, DialogueEnhancer, HeadphoneTuning, LoudnessBoost, NightMode, StereoLimiter,
+    VolumeLeveler,
 };
+use super::speakers::SpeakerProcessor;
 use super::spatial::{SpatialEngine, SpatialMode, DEFAULT_ANGLES_71, DEFAULT_SOFA_PATH};
 use super::test_gen::{TestConfig, TestGenerator, TestTarget};
 
@@ -26,6 +28,8 @@ pub enum SpatialSetting {
     Stereo21,
     Surround51,
     Surround71,
+    Speakers,
+    Monitor,
 }
 
 impl From<SpatialSetting> for SpatialMode {
@@ -35,6 +39,7 @@ impl From<SpatialSetting> for SpatialMode {
             SpatialSetting::Stereo21 => SpatialMode::Stereo21,
             SpatialSetting::Surround51 => SpatialMode::Surround51,
             SpatialSetting::Surround71 => SpatialMode::Surround71,
+            SpatialSetting::Speakers | SpatialSetting::Monitor => SpatialMode::Bypass,
         }
     }
 }
@@ -83,6 +88,10 @@ pub struct DspSettings {
     pub loudness_boost: bool,
     pub dialogue_enhancer: bool,
     pub volume_leveler: bool,
+    #[serde(default)]
+    pub night_mode: bool,
+    #[serde(default)]
+    pub balance_db: f32,
     pub eq_enabled: bool,
     pub auto_preamp: bool,
     pub eq_bands: [f32; 10],
@@ -145,7 +154,16 @@ fn default_language() -> String {
     "es".to_string()
 }
 
+pub fn default_quantum_frames() -> u32 {
+    512
+}
+
+fn default_call_auto_bypass() -> bool {
+    true
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
 pub struct PersistedConfig {
     pub active: DspSettings,
     #[serde(default)]
@@ -156,6 +174,10 @@ pub struct PersistedConfig {
     pub language: String,
     #[serde(default)]
     pub autostart: bool,
+    #[serde(default = "default_quantum_frames")]
+    pub quantum_frames: u32,
+    #[serde(default = "default_call_auto_bypass")]
+    pub call_auto_bypass: bool,
 }
 
 impl Default for PersistedConfig {
@@ -166,6 +188,8 @@ impl Default for PersistedConfig {
             theme: ThemeSettings::default(),
             language: default_language(),
             autostart: false,
+            quantum_frames: default_quantum_frames(),
+            call_auto_bypass: default_call_auto_bypass(),
         }
     }
 }
@@ -181,6 +205,8 @@ impl DspSettings {
             loudness_boost: true,
             dialogue_enhancer: false,
             volume_leveler: false,
+            night_mode: false,
+            balance_db: 0.0,
             eq_enabled: true,
             auto_preamp: true,
             eq_bands: [0.0; 10],
@@ -295,16 +321,24 @@ impl SharedDspState {
 
 pub struct DspChain {
     master_enabled: bool,
+    spatial_setting: SpatialSetting,
+    dialogue_enabled: bool,
     eq_mode: EqMode,
     target_master_gain: f32,
     current_master_gain: f32,
+    target_balance_l: f32,
+    target_balance_r: f32,
+    current_balance_l: f32,
+    current_balance_r: f32,
     test_config: TestConfig,
     test_gen: TestGenerator,
     spatial: SpatialEngine,
+    speakers: SpeakerProcessor,
     hp_tuning: HeadphoneTuning,
     loudness: LoudnessBoost,
     dialogue: DialogueEnhancer,
     leveler: VolumeLeveler,
+    night: NightMode,
     eq10: Equalizer10Band,
     peq: ParametricEqualizer,
     limiter: StereoLimiter,
@@ -317,16 +351,24 @@ impl DspChain {
     pub fn new(sample_rate: f32) -> Self {
         Self {
             master_enabled: true,
+            spatial_setting: SpatialSetting::Stereo21,
+            dialogue_enabled: false,
             eq_mode: EqMode::Graphic10,
             target_master_gain: 1.0,
             current_master_gain: 1.0,
+            target_balance_l: 1.0,
+            target_balance_r: 1.0,
+            current_balance_l: 1.0,
+            current_balance_r: 1.0,
             test_config: TestConfig::default(),
             test_gen: TestGenerator::new(sample_rate),
             spatial: SpatialEngine::new(sample_rate, DEFAULT_SOFA_PATH),
+            speakers: SpeakerProcessor::new(sample_rate),
             hp_tuning: HeadphoneTuning::new(sample_rate),
             loudness: LoudnessBoost::new(sample_rate),
             dialogue: DialogueEnhancer::new(sample_rate),
             leveler: VolumeLeveler::new(sample_rate),
+            night: NightMode::new(sample_rate),
             eq10: Equalizer10Band::new(sample_rate),
             peq: ParametricEqualizer::new(sample_rate),
             limiter: StereoLimiter::new(sample_rate),
@@ -345,8 +387,13 @@ impl DspChain {
         if let Some(cfg) = shared.try_get() {
             let is_in_ear = cfg.headphone_type == HeadphoneType::InEar;
             self.master_enabled = cfg.master_enabled;
+            self.spatial_setting = cfg.spatial;
+            self.dialogue_enabled = cfg.dialogue_enhancer;
             self.eq_mode = cfg.eq_mode;
             self.target_master_gain = db_to_linear(cfg.master_volume_db.clamp(-36.0, 6.0));
+            let bal = cfg.balance_db.clamp(-6.0, 6.0);
+            self.target_balance_l = if bal > 0.0 { db_to_linear(-bal) } else { 1.0 };
+            self.target_balance_r = if bal < 0.0 { db_to_linear(bal) } else { 1.0 };
             self.test_config = cfg.test_config;
 
             self.spatial.mode = cfg.spatial.into();
@@ -360,6 +407,7 @@ impl DspChain {
             self.loudness.enabled = cfg.loudness_boost;
             self.dialogue.enabled = cfg.dialogue_enhancer;
             self.leveler.enabled = cfg.volume_leveler;
+            self.night.enabled = cfg.night_mode;
 
             self.eq10.enabled = cfg.eq_enabled;
             self.eq10.auto_preamp = cfg.auto_preamp;
@@ -382,28 +430,44 @@ impl DspChain {
         };
 
         self.current_master_gain += (self.target_master_gain - self.current_master_gain) * 0.002;
+        self.current_balance_l += (self.target_balance_l - self.current_balance_l) * 0.002;
+        self.current_balance_r += (self.target_balance_r - self.current_balance_r) * 0.002;
 
         if !self.master_enabled {
             let c = ch[2] * 0.707;
             let lfe = ch[3] * 0.5;
-            let l = (ch[0] + c + lfe + ch[4] * 0.707 + ch[6] * 0.707) * self.current_master_gain;
-            let r = (ch[1] + c + lfe + ch[5] * 0.707 + ch[7] * 0.707) * self.current_master_gain;
+            let l = (ch[0] + c + lfe + ch[4] * 0.707 + ch[6] * 0.707) * self.current_master_gain * self.current_balance_l;
+            let r = (ch[1] + c + lfe + ch[5] * 0.707 + ch[7] * 0.707) * self.current_master_gain * self.current_balance_r;
             let pk = l.abs().max(r.abs());
             if pk > self.block_peak { self.block_peak = pk; }
             if pk >= 0.995 { self.block_clipped = true; }
             return (l, r);
         }
 
-        let (l, r) = self.spatial.process_frame_71(&ch);
-        let (l, r) = self.hp_tuning.process_stereo(l, r);
+        let (l, r) = match self.spatial_setting {
+            SpatialSetting::Speakers => {
+                self.speakers.process_speakers(&ch, self.spatial.intensity, self.dialogue_enabled)
+            }
+            SpatialSetting::Monitor => {
+                self.speakers.process_monitor(&ch, self.spatial.intensity, self.dialogue_enabled)
+            }
+            _ => {
+                let (sl, sr) = self.spatial.process_frame_71(&ch);
+                self.hp_tuning.process_stereo(sl, sr)
+            }
+        };
         let (l, r) = self.loudness.process_stereo(l, r);
         let (l, r) = self.dialogue.process_stereo(l, r);
         let (l, r) = self.leveler.process_stereo(l, r);
+        let (l, r) = self.night.process_stereo(l, r);
         let (l, r) = match self.eq_mode {
             EqMode::Graphic10 => self.eq10.process_stereo(l, r),
             EqMode::Parametric => self.peq.process_stereo(l, r),
         };
-        let (l, r) = (l * self.current_master_gain, r * self.current_master_gain);
+        let (l, r) = (
+            l * self.current_master_gain * self.current_balance_l,
+            r * self.current_master_gain * self.current_balance_r,
+        );
         let pk = l.abs().max(r.abs());
         if pk > self.block_peak { self.block_peak = pk; }
         if pk >= 0.995 { self.block_clipped = true; }

@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Child};
@@ -5,7 +6,7 @@ use std::sync::atomic::{AtomicBool};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
 use crate::dsp::biquad::{EqFilterType, ParametricBand};
-use crate::dsp::chain::{DspSettings, PersistedConfig, Profile, SavedProfile, SharedDspState, SpatialSetting, ThemeSettings};
+use crate::dsp::chain::{default_quantum_frames, DspSettings, PersistedConfig, Profile, SavedProfile, SharedDspState, SpatialSetting, ThemeSettings};
 use crate::pw_node::AudioEngineHandle;
 
 pub struct AppState {
@@ -14,6 +15,9 @@ pub struct AppState {
     pub theme: Mutex<ThemeSettings>,
     pub language: Mutex<String>,
     pub autostart: Mutex<bool>,
+    pub quantum_frames: Mutex<u32>,
+    pub call_auto_bypass: Mutex<bool>,
+    pub bypassed_call_inputs: Mutex<HashSet<String>>,
     pub vis_running: Arc<AtomicBool>,
     pub vis_child: Arc<Mutex<Option<Child>>>,
     pub selected_player: Mutex<String>,
@@ -53,6 +57,8 @@ pub(crate) fn load_config() -> PersistedConfig {
             theme: ThemeSettings::default(),
             language: "en".to_string(),
             autostart: false,
+            quantum_frames: default_quantum_frames(),
+            call_auto_bypass: true,
         };
     }
     PersistedConfig::default()
@@ -76,6 +82,8 @@ pub(crate) fn build_snapshot(state: &AppState) -> PersistedConfig {
         theme: state.theme.lock().unwrap().clone(),
         language: state.language.lock().unwrap().clone(),
         autostart: *state.autostart.lock().unwrap(),
+        quantum_frames: *state.quantum_frames.lock().unwrap(),
+        call_auto_bypass: *state.call_auto_bypass.lock().unwrap(),
     }
 }
 
@@ -112,6 +120,8 @@ pub(crate) fn spatial_label(s: SpatialSetting) -> String {
         SpatialSetting::Surround71 => "7.1",
         SpatialSetting::Surround51 => "5.1",
         SpatialSetting::Stereo21 => "2.1",
+        SpatialSetting::Speakers => "Bocinas",
+        SpatialSetting::Monitor => "Monitor",
         SpatialSetting::Bypass => "Directo",
     }
     .to_string()

@@ -7,3 +7,8 @@
 @import "./styles/visualizer.css";
 @import "./styles/dynamic.css";
 @import "./styles/solid.css";
+@import "./styles/tutorial.css";
+
+.segmented.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.segmented.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

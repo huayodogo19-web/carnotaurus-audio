@@ -135,12 +135,24 @@ pub struct AudioEngineHandle {
     thread: Option<JoinHandle<()>>,
 }
 
+pub fn sanitize_quantum_frames(frames: u32) -> u32 {
+    match frames {
+        256 | 512 | 1024 => frames,
+        _ => 512,
+    }
+}
+
 impl AudioEngineHandle {
     pub fn start(shared: Arc<SharedDspState>) -> Self {
+        Self::start_with_quantum(shared, 512)
+    }
+
+    pub fn start_with_quantum(shared: Arc<SharedDspState>, quantum_frames: u32) -> Self {
         let (quit_tx, quit_rx) = pw::channel::channel::<()>();
+        let q = sanitize_quantum_frames(quantum_frames);
 
         let thread = thread::spawn(move || {
-            if let Err(e) = run_pipewire_loop(shared, quit_rx) {
+            if let Err(e) = run_pipewire_loop(shared, quit_rx, q) {
                 eprintln!("[SpatialAudio] Error en motor PipeWire: {}", e);
             }
         });
@@ -178,8 +190,10 @@ struct PlaybackData {
 fn run_pipewire_loop(
     shared: Arc<SharedDspState>,
     quit_rx: pw::channel::Receiver<()>,
+    quantum_frames: u32,
 ) -> Result<(), Box<dyn std::error::Error>> {
     pw::init();
+    let latency_str = format!("{}/{}", sanitize_quantum_frames(quantum_frames), SAMPLE_RATE);
 
     let mainloop = MainLoopRc::new(None)?;
     let context = ContextRc::new(&mainloop, None)?;
@@ -201,7 +215,7 @@ fn run_pipewire_loop(
         "node.group" => "spatial_audio_group",
         "node.link-group" => "spatial_audio_group",
         "node.virtual" => "true",
-        "node.latency" => "512/48000",
+        "node.latency" => latency_str.as_str(),
         "audio.channels" => "8",
         "audio.position" => "FL,FR,FC,LFE,RL,RR,SL,SR",
     };
@@ -269,7 +283,7 @@ fn run_pipewire_loop(
         "node.group" => "spatial_audio_group",
         "node.link-group" => "spatial_audio_group",
         "node.passive" => "true",
-        "node.latency" => "512/48000",
+        "node.latency" => latency_str.as_str(),
         "stream.dont-remix" => "true",
         "audio.channels" => "2",
         "audio.position" => "FL,FR",

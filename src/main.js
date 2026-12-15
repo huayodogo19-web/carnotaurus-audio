@@ -8,6 +8,7 @@ import { renderAll, renderMeta } from "./js/render.js";
 import { appState, formatDb, invoke } from "./js/state.js";
 import { initTest360, renderTestUI } from "./js/test360.js";
 import { buildThemePresets, initThemes } from "./js/themes.js";
+import { initTutorial } from "./js/tutorial.js";
 import { initVisualizer } from "./js/visualizer.js";
 
 // Pestañas
@@ -145,3 +146,52 @@ if (aboutRepoBtn) {
     invoke("open_project_link", { target: "repo" }).catch(() => {});
   });
 }
+
+
+// Bloque 1 ligero: Modo Noche y Balance L/R
+const toggleNightEl = document.getElementById("toggle-night-mode");
+if (toggleNightEl) {
+  toggleNightEl.addEventListener("change", async () => {
+    appState.config = await invoke("set_night_mode", { enabled: toggleNightEl.checked });
+    renderMeta();
+  });
+}
+
+const balanceSliderEl = document.getElementById("balance-slider");
+if (balanceSliderEl) {
+  balanceSliderEl.addEventListener("input", async () => {
+    const val = parseFloat(balanceSliderEl.value);
+    const pill = document.getElementById("balance-pill");
+    if (pill) {
+      if (Math.abs(val) < 0.05) pill.textContent = "Centro (0.0 dB)";
+      else pill.textContent = val < 0 ? `Izq ${Math.abs(val).toFixed(1)} dB` : `Der ${val.toFixed(1)} dB`;
+    }
+    appState.config = await invoke("set_balance_db", { value: val });
+  });
+  balanceSliderEl.addEventListener("dblclick", async () => {
+    balanceSliderEl.value = "0";
+    appState.config = await invoke("set_balance_db", { value: 0 });
+    renderMeta();
+  });
+}
+
+
+// Bloque 2 ligero: Auto-Bypass de llamadas y Quantum PipeWire
+const toggleCallBypassEl = document.getElementById("toggle-call-auto-bypass");
+if (toggleCallBypassEl) {
+  toggleCallBypassEl.addEventListener("change", async () => {
+    appState.config = await invoke("set_call_auto_bypass", { enabled: toggleCallBypassEl.checked });
+    renderMeta();
+  });
+}
+
+document.querySelectorAll("#quantum-segmented button").forEach((btn) => {
+  btn.addEventListener("click", async () => {
+    const frames = parseInt(btn.dataset.quantum, 10);
+    if (!Number.isFinite(frames)) return;
+    appState.config = await invoke("set_quantum_frames", { frames });
+    renderMeta();
+  });
+});
+
+initTutorial();
