@@ -1,0 +1,142 @@
+name: Release Linux Bundles & Windows Portable
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-linux:
+    name: Build Linux Packages (deb, rpm, AppImage)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build and packaging dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev libpipewire-0.3-dev libclang-dev pkg-config libmysofa-dev libmysofa1 rpm patchelf
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend CLI dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Run Rust tests (Linux)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build .deb and .rpm bundles
+        run: npx tauri build --bundles deb,rpm
+
+      - name: Build optional AppImage bundle
+        continue-on-error: true
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          NO_STRIP: "true"
+        run: npx tauri build --bundles appimage
+
+      - name: Collect Linux bundles
+        run: |
+          mkdir -p dist-linux
+          find src-tauri/target/release/bundle -type f -name "*.deb" -exec cp -t dist-linux/ {} +
+          find src-tauri/target/release/bundle -type f -name "*.rpm" -exec cp -t dist-linux/ {} +
+          find src-tauri/target/release/bundle -type f -name "*.AppImage" -exec cp -t dist-linux/ {} +
+          ls -lh dist-linux
+
+      - name: Upload Linux bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: carnotaurus-linux-bundles
+          path: dist-linux/*
+
+  build-windows-portable:
+    name: Build Windows Portable EXE
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install frontend CLI dependencies
+        run: |
+          if (Test-Path package-lock.json) { npm ci } else { npm install }
+
+      - name: Run Rust tests (Windows MSVC)
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build Windows Portable EXE
+        run: npx tauri build --no-bundle
+
+      - name: Stage Portable EXE
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          Copy-Item "src-tauri/target/release/carnotaurus-audio.exe" "dist-win/carnotaurus-audio-windows-portable.exe"
+
+      - name: Upload Windows Portable EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: carnotaurus-windows-portable
+          path: dist-win/*
+
+  publish-release:
+    name: Generate SHA256SUMS & Publish Release
+    needs: [build-linux, build-windows-portable]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        run: |
+          cd dist-release
+          sha256sum * > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload combined release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: carnotaurus-audio-release-bundle
+          path: dist-release/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: dist-release/*
