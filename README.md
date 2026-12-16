@@ -3,25 +3,27 @@
 
 # Carnotaurus Audio
 
-Lightweight, solid-interface edition of the real-time spatial DSP audio processor for Linux on **PipeWire**, built with **Rust + Tauri v2**.
+Lightweight, **Linux-first** solid-interface spatial audio DSP processor for **PipeWire**, built with **Rust + Tauri v2** — with an optional **portable `.exe` preview** for Windows.
 
-## Key Features
-- Real-time spatial DSP engine (7.1, 5.1, 2.1) with reduced GPU overhead and solid UI mode.
-- 10-band graphic equalizer, parametric equalizer (PEQ), Auto-Preamp, and 360-degree channel tests.
-- Quick Waybar mini-window and optional autostart on login.
+## Key Features (v1.2.0)
+- **Linux / PipeWire First:** real-time 7.1, 5.1, 2.1, **Speakers (RACE/XTC)**, **Monitor**, and Direct (2.0) modes with `.sofa` HRTF support, passive **Call Auto-Bypass** (0% idle CPU), and selectable **PipeWire Quantum** (`256 / 512 / 1024` frames).
+- **Ultra-Light Solid UI:** designed for low-power CPUs and 4 GB RAM machines — zero CAVA visualizer and minimal GPU overhead.
+- **Dynamics & Equalization:** **Night Mode**, Loudness, Dialogue Enhancer, Volume Leveler, **L/R Balance**, 10-band graphic EQ, parametric EQ (PEQ), Auto-Preamp, and 360-degree tests.
+- **Manual Update Checker:** 0% background network traffic; checks GitHub Releases only when requested.
+- **Windows Portable Preview:** single standalone `carnotaurus-audio-windows-portable.exe` (no installer required) using WASAPI/cpal and analytical HRTF for quick testing on Windows.
 
 ## Screenshots
 
-**Carnotaurus Audio** shares the PipeWire spatial DSP engine and tab layout of the **T-Rex Audio Spatial** family, delivered as a lightweight edition with a solid interface and no CAVA visualizer or visual overhead:
+**Carnotaurus Audio** shares the spatial DSP architecture of the **T-Rex Audio Spatial** family in a clean, solid-UI edition with minimal resource usage:
 
 - [General View and Equalizer](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h47m15s_screenshot.png)
 - [360° Tests and Surround Radar](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h49m41s_screenshot.png)
 - [Settings and Styles](https://github.com/huayodogo19-web/trex-audio-spatial/blob/main/docs/screenshots/261205_14h50m05s_screenshot.png)
 
 ## Modular Architecture
-- `src-tauri/src/`: Rust backend split into 7 functional modules + `dsp/` engine and `pw_node.rs`.
-- `src/js/`: 10 native ES modules.
-- `src/styles/`: 9 CSS stylesheets (including `solid.css`).
+- `src-tauri/src/`: Linux PipeWire backend (`pw_node.rs`, `outputs.rs`, `autostart.rs`), portable Windows WASAPI layer (`win_*.rs`), and shared `dsp/` engine (`spatial`, `speakers`, `dynamics`, `biquad`, `chain`).
+- `src/js/`: Native ES modules with no bundler.
+- `src/styles/`: Solid-UI CSS stylesheets.
 
 ## Local Build (Linux)
 ```bash
@@ -31,7 +33,7 @@ npm run tauri build    # Release package
 ```
 
 ## Security and Privacy
-- **100% local DSP processing.** No API keys, AI tokens, or embedded credentials.
+- **100% local DSP processing.** No API keys, no AI tokens, and zero telemetry.
 - Strict validation of subprocesses, `.sofa` paths, and minimal Tauri capabilities (`core:default`).
 - Details in [SECURITY.md](SECURITY.md).
 
@@ -51,9 +53,9 @@ If you find this software useful and want to support independent development, yo
 
 | Project | Platform | Focus | Release |
 |---|---|---|---|
-| **T-Rex Audio Spatial** | Linux (`PipeWire`) | Full edition: transparency, dynamic themes, media controls, and CAVA | [v1.0.0](https://github.com/huayodogo19-web/trex-audio-spatial/releases/tag/v1.0.0) |
-| **Carnotaurus Audio** | Linux (`PipeWire`) | Lightweight: solid interface, low resource usage, no CAVA | [v1.1.2](https://github.com/huayodogo19-web/carnotaurus-audio/releases/tag/v1.1.2) |
-| **Raptor Spatial Audio** | Android | 100% offline, no `INTERNET` permission, `allowBackup=false` | [v1.0.0-snapshot.2](https://github.com/huayodogo19-web/raptor-spatial-audio/releases/tag/v1.0.0-snapshot.2) |
+| **T-Rex Audio Spatial** | Linux (`PipeWire`) | Full edition: lock-free `rtrb` DSP, XTC/Monitor, Night Mode, dynamic themes, media controls, and CAVA | [v2.0.0](https://github.com/huayodogo19-web/trex-audio-spatial/releases/tag/v2.0.0) |
+| **Carnotaurus Audio** | Linux (`PipeWire`) + Windows Portable | Lightweight: solid UI, low resource usage, no CAVA, plus portable `.exe` preview for Windows | [v1.2.0](https://github.com/huayodogo19-web/carnotaurus-audio/releases/tag/v1.2.0) |
+| **Raptor Spatial Audio** | Android | 100% offline native Kotlin + C++ JNI, no `INTERNET` permission | [v1.0.0-snapshot.2](https://github.com/huayodogo19-web/raptor-spatial-audio/releases/tag/v1.0.0-snapshot.2) |
 
 ### Verify Integrity (`SHA256SUMS.txt`)
 
@@ -63,8 +65,12 @@ Download your package and `SHA256SUMS.txt` from **Releases** and verify before i
 sha256sum -c SHA256SUMS.txt
 ```
 
-### Linux Installation
+### Linux Installation (Primary)
 
-- **Arch / CachyOS / EndeavourOS (`.pkg.tar.zst`):** `sudo pacman -U carnotaurus-audio-1.1.2-1-x86_64.pkg.tar.zst`
-- **Debian / Ubuntu / Mint (`.deb`):** `sudo apt install ./carnotaurus-audio_1.1.2_amd64.deb`
-- **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.1.2-1.x86_64.rpm`
+- **Debian / Ubuntu / Mint (`.deb`):** `sudo apt install ./carnotaurus-audio_1.2.0_amd64.deb`
+- **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.2.0-1.x86_64.rpm`
+- **Universal Linux (`.AppImage`):** `chmod +x carnotaurus-audio_1.2.0_amd64.AppImage && ./carnotaurus-audio_1.2.0_amd64.AppImage`
+
+### Windows Portable Preview (Secondary)
+
+Download `carnotaurus-audio-windows-portable.exe` from **Releases** and run it directly — no installer required. Full `.sofa` HRTF routing, PipeWire Quantum control, and Call Auto-Bypass remain exclusive to Linux.

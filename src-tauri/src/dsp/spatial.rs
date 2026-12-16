@@ -1,14 +1,19 @@
 use std::env;
 use std::f32::consts::PI;
+#[cfg(target_os = "linux")]
 use std::ffi::{c_char, c_float, c_int, c_void, CString};
-use std::path::{Path, PathBuf};
+#[cfg(target_os = "linux")]
+use std::path::Path;
+use std::path::PathBuf;
 
 use super::dynamics::db_to_linear;
 
 pub const DEFAULT_SOFA_PATH: &str = "/usr/share/libmysofa/default.sofa";
 const MAX_IR_TAPS: usize = 256;
+#[allow(dead_code)]
 const FFT_SIZE: usize = 512;
 
+#[cfg(target_os = "linux")]
 #[link(name = "mysofa")]
 unsafe extern "C" {
     fn mysofa_open(
@@ -44,12 +49,14 @@ pub const DEFAULT_ANGLES_71: [f32; 7] = [30.0, -30.0, 0.0, 135.0, -135.0, 90.0, 
 const CHANNEL_MAP_71: [usize; 7] = [0, 1, 2, 4, 5, 6, 7];
 const CHANNEL_MAP_51: [usize; 5] = [0, 1, 2, 4, 5];
 
+#[allow(dead_code)]
 #[derive(Clone, Copy, Default)]
 struct Cpx {
     re: f32,
     im: f32,
 }
 
+#[allow(dead_code)]
 impl Cpx {
     #[inline]
     fn add(self, o: Self) -> Self { Self { re: self.re + o.re, im: self.im + o.im } }
@@ -63,6 +70,7 @@ impl Cpx {
     fn norm_sq(self) -> f32 { self.re * self.re + self.im * self.im }
 }
 
+#[allow(dead_code)]
 fn fft(buf: &mut [Cpx], inverse: bool) {
     let n = buf.len();
     let mut j = 0usize;
@@ -109,6 +117,7 @@ fn fft(buf: &mut [Cpx], inverse: bool) {
 
 /// Calcula el filtro inverso de campo difuso de fase minima mediante cepstrum real.
 /// Neutraliza el timbre nasal/acartonado del SOFA sin alterar ITD ni ILD.
+#[cfg(target_os = "linux")]
 fn compute_diffuse_field_inverse(
     handle: *mut c_void,
     sample_rate: f32,
@@ -212,6 +221,7 @@ fn compute_diffuse_field_inverse(
     w_inv
 }
 
+#[cfg(target_os = "linux")]
 fn apply_df_eq(raw: &[f32], w_inv: &[Cpx; FFT_SIZE], out_len: usize) -> Vec<f32> {
     let mut buf = [Cpx::default(); FFT_SIZE];
     for (i, &v) in raw.iter().take(FFT_SIZE).enumerate() {
@@ -491,6 +501,7 @@ impl SpatialEngine {
         }
     }
 
+    #[cfg(target_os = "linux")]
     fn build_speaker_bank(
         handle: *mut c_void,
         sample_rate: f32,
@@ -533,6 +544,7 @@ impl SpatialEngine {
         bank
     }
 
+    #[cfg(target_os = "linux")]
     pub fn load_sofa_with_angles(&mut self, sofa_path: &str, angles: &[f32; 7]) -> Result<(), String> {
         if !Path::new(sofa_path).exists() {
             return Err(format!("No existe el archivo SOFA: {}", sofa_path));
@@ -574,6 +586,125 @@ impl SpatialEngine {
         let norm_gain = if ref_energy > 1e-6 { 1.0 / ref_energy.sqrt() } else { 1.0 };
 
         // Detecta el pico inicial del IR frontal para alinear en fase la mezcla dry/wet
+        let mut peak_idx = 0usize;
+        let mut peak_val = 0.0_f32;
+        for (idx, &v) in bank_71[0].1.iter().take(64).enumerate() {
+            if v.abs() > peak_val {
+                peak_val = v.abs();
+                peak_idx = idx;
+            }
+        }
+        self.dry_align_l.set_delay(peak_idx);
+        self.dry_align_r.set_delay(peak_idx);
+
+        self.convolvers_71.clear();
+        for (ch_idx, mut ir_l, mut ir_r) in bank_71 {
+            for v in &mut ir_l { *v *= norm_gain; }
+            for v in &mut ir_r { *v *= norm_gain; }
+            self.convolvers_71.push(FirConvolver::new(ch_idx, ir_l, ir_r));
+        }
+
+        self.convolvers_51.clear();
+        for (ch_idx, mut ir_l, mut ir_r) in bank_51 {
+            for v in &mut ir_l { *v *= norm_gain; }
+            for v in &mut ir_r { *v *= norm_gain; }
+            self.convolvers_51.push(FirConvolver::new(ch_idx, ir_l, ir_r));
+        }
+
+        self.loaded_angles = *angles;
+        self.loaded_path = sofa_path.to_string();
+        self.sofa_loaded = true;
+        Ok(())
+    }
+
+
+    #[cfg(not(target_os = "linux"))]
+    fn synthesize_analytical_hrtf(sample_rate: f32, az_deg: f32, taps: usize) -> (Vec<f32>, Vec<f32>) {
+        let az = az_deg.to_radians();
+        let abs_az = az.abs();
+        let alpha = abs_az.min(PI - abs_az);
+        let itd_sec = (0.0875_f32 / 343.0_f32) * (alpha.sin() + alpha);
+        let itd_samples = itd_sec * sample_rate;
+        let base_delay = 12.0_f32;
+
+        let (delay_l, delay_r, left_is_ipsi) = if az_deg >= 0.0 {
+            (base_delay, base_delay + itd_samples, true)
+        } else {
+            (base_delay + itd_samples, base_delay, false)
+        };
+
+        let lat = abs_az.sin();
+        let ipsi_gain = 1.0 + 0.14 * lat;
+        let contra_gain = 1.0 - 0.52 * lat;
+        let rear_factor = if az.cos() < 0.0 { (-az.cos()).clamp(0.0, 1.0) } else { 0.0 };
+
+        let make_ear = |delay: f32, gain: f32, is_contra: bool| -> Vec<f32> {
+            let mut ir = vec![0.0_f32; taps];
+            let idx = delay.floor() as usize;
+            let frac = delay - delay.floor();
+            if idx < taps { ir[idx] += gain * (1.0 - frac); }
+            if idx + 1 < taps { ir[idx + 1] += gain * frac; }
+
+            if is_contra && lat > 0.02 {
+                let fc = (16_000.0 - 13_500.0 * lat).clamp(1_800.0, 18_000.0);
+                let a = 1.0 - (-2.0 * PI * fc / sample_rate).exp();
+                let mut st = 0.0_f32;
+                for v in &mut ir {
+                    st += a * (*v - st);
+                    *v = st;
+                }
+            }
+            if rear_factor > 0.02 {
+                let fc = (14_000.0 - 8_000.0 * rear_factor).clamp(4_500.0, 16_000.0);
+                let a = 1.0 - (-2.0 * PI * fc / sample_rate).exp();
+                let mut st = 0.0_f32;
+                for v in &mut ir {
+                    st += a * (*v - st);
+                    *v = st;
+                }
+            }
+            ir
+        };
+
+        let ir_l = make_ear(delay_l, if left_is_ipsi { ipsi_gain } else { contra_gain }, !left_is_ipsi);
+        let ir_r = make_ear(delay_r, if left_is_ipsi { contra_gain } else { ipsi_gain }, left_is_ipsi);
+        (ir_l, ir_r)
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    pub fn load_sofa_with_angles(&mut self, sofa_path: &str, angles: &[f32; 7]) -> Result<(), String> {
+        let taps = 64usize;
+        let specs_71: Vec<(usize, f32)> = CHANNEL_MAP_71
+            .iter()
+            .enumerate()
+            .map(|(i, &ch)| (ch, angles[i]))
+            .collect();
+        let specs_51: Vec<(usize, f32)> = vec![
+            (CHANNEL_MAP_51[0], angles[0]),
+            (CHANNEL_MAP_51[1], angles[1]),
+            (CHANNEL_MAP_51[2], angles[2]),
+            (CHANNEL_MAP_51[3], 110.0),
+            (CHANNEL_MAP_51[4], -110.0),
+        ];
+
+        let bank_71: Vec<(usize, Vec<f32>, Vec<f32>)> = specs_71
+            .into_iter()
+            .map(|(ch, az)| {
+                let (l, r) = Self::synthesize_analytical_hrtf(self.sample_rate, az, taps);
+                (ch, l, r)
+            })
+            .collect();
+        let bank_51: Vec<(usize, Vec<f32>, Vec<f32>)> = specs_51
+            .into_iter()
+            .map(|(ch, az)| {
+                let (l, r) = Self::synthesize_analytical_hrtf(self.sample_rate, az, taps);
+                (ch, l, r)
+            })
+            .collect();
+
+        let ref_energy: f32 = bank_71[0].1.iter().chain(bank_71[0].2.iter()).map(|v| v * v).sum();
+        let norm_gain = if ref_energy > 1e-6 { 1.0 / ref_energy.sqrt() } else { 1.0 };
+
         let mut peak_idx = 0usize;
         let mut peak_val = 0.0_f32;
         for (idx, &v) in bank_71[0].1.iter().take(64).enumerate() {

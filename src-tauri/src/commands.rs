@@ -389,6 +389,7 @@ pub fn get_audio_meter(state: State<AppState>) -> AudioMeter {
 #[tauri::command]
 pub fn quit_app(app: AppHandle, state: State<AppState>) {
     stop_visualizer_inner(&state.vis_running, &state.vis_child);
+    if let Ok(mut eng) = state._engine.lock() { eng.stop(); }
     let _ = fs::remove_file(socket_path());
     for (_, win) in app.webview_windows() {
         let _ = win.hide();
@@ -407,13 +408,28 @@ pub fn open_project_link(target: String) -> Result<(), String> {
         "repo" => "https://github.com/huayodogo19-web/carnotaurus-audio",
         _ => return Err("Enlace no permitido".to_string()),
     };
-    std::process::Command::new("xdg-open")
-        .arg(url)
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("cmd")
+            .creation_flags(0x0800_0000)
+            .args(["/C", "start", "", url])
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    }
+    #[cfg(not(windows))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(url)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    }
     Ok(())
 }
 

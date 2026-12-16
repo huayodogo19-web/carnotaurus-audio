@@ -1,11 +1,34 @@
 pub mod dsp;
+
+#[cfg(target_os = "linux")]
+pub mod pw_node;
+#[cfg(windows)]
+#[path = "win_audio.rs"]
 pub mod pw_node;
 
+#[cfg(target_os = "linux")]
 mod autostart;
+#[cfg(windows)]
+#[path = "win_autostart.rs"]
+mod autostart;
+
 mod commands;
+
+#[cfg(target_os = "linux")]
 mod ipc;
+
+#[cfg(target_os = "linux")]
 mod media;
+#[cfg(windows)]
+#[path = "win_media.rs"]
+mod media;
+
+#[cfg(target_os = "linux")]
 mod outputs;
+#[cfg(windows)]
+#[path = "win_outputs.rs"]
+mod outputs;
+
 mod state;
 mod updates;
 mod visualizer;
@@ -13,26 +36,128 @@ mod visualizer;
 pub use state::socket_path;
 
 use std::collections::HashSet;
-use std::io::{Write};
-use std::os::unix::net::{UnixStream};
-use std::sync::atomic::{AtomicBool};
+use std::io::Write;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 use tauri::{Manager, WindowEvent};
-use crate::dsp::chain::{SharedDspState};
+
+use crate::autostart::sync_autostart_file;
+use crate::dsp::chain::SharedDspState;
 use crate::pw_node::AudioEngineHandle;
-use crate::autostart::{sync_autostart_file};
-use crate::ipc::{start_ipc_server};
-use crate::state::{AppState, load_config};
-use crate::visualizer::{stop_visualizer_inner};
+use crate::state::{load_config, AppState};
+use crate::visualizer::stop_visualizer_inner;
+
+#[cfg(target_os = "linux")]
+use std::os::unix::net::UnixStream;
+#[cfg(target_os = "linux")]
+use crate::ipc::start_ipc_server;
+
+#[cfg(windows)]
+const WIN_INSTANCE_ADDR: &str = "127.0.0.1:47391";
+
+#[cfg(windows)]
+fn start_windows_instance_listener(app: tauri::AppHandle) {
+    use std::io::BufRead;
+    std::thread::spawn(move || {
+        let Ok(listener) = std::net::TcpListener::bind(WIN_INSTANCE_ADDR) else {
+            return;
+        };
+        for stream in listener.incoming().flatten() {
+            let mut reader = std::io::BufReader::new(stream);
+            let mut line = String::new();
+            if reader.read_line(&mut line).is_ok() && line.trim() == "show" {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.unminimize();
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
+            }
+        }
+    });
+}
+
+#[cfg(windows)]
+fn setup_windows_tray(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    let show_i = MenuItem::with_id(app, "show", "Abrir Carnotaurus Audio", true, None::<&str>)?;
+    let toggle_i = MenuItem::with_id(app, "toggle", "Encender / Apagar DSP", true, None::<&str>)?;
+    let quit_i = MenuItem::with_id(app, "quit", "Salir", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&show_i, &toggle_i, &quit_i])?;
+
+    let mut builder = TrayIconBuilder::new()
+        .menu(&menu)
+        .tooltip("CARNOTAURUS AUDIO")
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "show" => {
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.unminimize();
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
+            }
+            "toggle" => {
+                let st = app.state::<AppState>();
+                st.shared.update(|s| s.master_enabled = !s.master_enabled);
+                let _ = crate::state::snapshot_save_emit(app, &st);
+            }
+            "quit" => {
+                if let Some(st) = app.try_state::<AppState>() {
+                    stop_visualizer_inner(&st.vis_running, &st.vis_child);
+                    if let Ok(mut eng) = st._engine.lock() {
+                        eng.stop();
+                    }
+                }
+                app.exit(0);
+            }
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                let app = tray.app_handle();
+                if let Some(win) = app.get_webview_window("main") {
+                    let _ = win.unminimize();
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
+            }
+        });
+
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+    let _ = builder.build(app)?;
+    Ok(())
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Instancia unica: si ya corre en segundo plano, muestra la ventana existente y sale
-    let sock = socket_path();
-    if let Ok(mut stream) = UnixStream::connect(&sock) {
-        let _ = stream.write_all(b"show\n");
-        let _ = stream.flush();
-        return;
+    #[cfg(target_os = "linux")]
+    {
+        let sock = socket_path();
+        if let Ok(mut stream) = UnixStream::connect(&sock) {
+            let _ = stream.write_all(b"show
+");
+            let _ = stream.flush();
+            return;
+        }
+    }
+
+    #[cfg(windows)]
+    {
+        if let Ok(mut stream) = std::net::TcpStream::connect(WIN_INSTANCE_ADDR) {
+            let _ = stream.write_all(b"show
+");
+            let _ = stream.flush();
+            return;
+        }
     }
 
     let initial = load_config();
@@ -59,8 +184,16 @@ pub fn run() {
             _engine: Mutex::new(engine),
         })
         .setup(|app| {
-            start_ipc_server(app.handle().clone());
-            outputs::start_call_bypass_monitor(app.handle().clone());
+            #[cfg(target_os = "linux")]
+            {
+                start_ipc_server(app.handle().clone());
+                outputs::start_call_bypass_monitor(app.handle().clone());
+            }
+            #[cfg(windows)]
+            {
+                start_windows_instance_listener(app.handle().clone());
+                let _ = setup_windows_tray(app);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

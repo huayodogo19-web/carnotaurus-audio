@@ -70,7 +70,17 @@ pub(crate) fn evaluate_release(
 }
 
 fn fetch_latest_release() -> Result<(String, String), String> {
-    let out = Command::new("curl")
+    #[cfg(windows)]
+    let mut cmd = {
+        use std::os::windows::process::CommandExt;
+        let mut c = Command::new("curl.exe");
+        c.creation_flags(0x0800_0000);
+        c
+    };
+    #[cfg(not(windows))]
+    let mut cmd = Command::new("curl");
+
+    let out = cmd
         .args([
             "-sS",
             "-L",
@@ -151,13 +161,28 @@ pub fn open_release_url(url: String) -> Result<(), String> {
     } else {
         ALLOWED_RELEASE_PREFIX
     };
-    Command::new("xdg-open")
-        .arg(target)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        Command::new("cmd")
+            .creation_flags(0x0800_0000)
+            .args(["/C", "start", "", target])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    }
+    #[cfg(not(windows))]
+    {
+        Command::new("xdg-open")
+            .arg(target)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| format!("No se pudo abrir el navegador: {}", e))?;
+    }
     Ok(())
 }
 
