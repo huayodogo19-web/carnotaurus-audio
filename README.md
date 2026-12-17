@@ -71,6 +71,12 @@ sha256sum -c SHA256SUMS.txt
 - **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.2.0-1.x86_64.rpm`
 - **Universal Linux (`.AppImage`):** `chmod +x carnotaurus-audio_1.2.0_amd64.AppImage && ./carnotaurus-audio_1.2.0_amd64.AppImage`
 
-### Windows Portable Preview (Secondary)
+### Windows Portable Preview (Secondary — Requires VB-CABLE)
 
-Download `carnotaurus-audio-windows-portable.exe` from **Releases** and run it directly — no installer required. Full `.sofa` HRTF routing, PipeWire Quantum control, and Call Auto-Bypass remain exclusive to Linux.
+Windows does not expose a native PipeWire-style loopback graph, so the portable build uses **VB-CABLE** to intercept system audio in 3 steps:
+
+1. Install the free [**VB-CABLE Virtual Audio Device**](https://vb-audio.com/Cable/) driver.
+2. In Windows Sound Settings, set **`CABLE Input (VB-Audio Virtual Cable)`** as your default playback device.
+3. Run `carnotaurus-audio-windows-portable.exe` — it automatically captures from `CABLE Output`, applies the DSP, and outputs to your real headphones or speakers (if you install VB-CABLE while the app is open, it detects it automatically).
+
+> Full `.sofa` HRTF routing, PipeWire Quantum control, and passive Call Auto-Bypass remain exclusive to Linux.

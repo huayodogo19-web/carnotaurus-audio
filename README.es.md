@@ -71,6 +71,12 @@ sha256sum -c SHA256SUMS.txt
 - **Fedora / openSUSE (`.rpm`):** `sudo dnf install ./carnotaurus-audio-1.2.0-1.x86_64.rpm`
 - **Linux Universal (`.AppImage`):** `chmod +x carnotaurus-audio_1.2.0_amd64.AppImage && ./carnotaurus-audio_1.2.0_amd64.AppImage`
 
-### Vista Previa Portable en Windows (Secundaria)
+### Vista Previa Portable en Windows (Secundaria — Requiere VB-CABLE)
 
-Descarga `carnotaurus-audio-windows-portable.exe` desde **Releases** y ejecútalo directamente sin instalador. El enrutamiento HRTF `.sofa` completo, el control de Quantum PipeWire y el Auto-Bypass de llamadas son exclusivos de Linux.
+Windows no incluye un grafo nativo como PipeWire, por lo que el ejecutable portable usa **VB-CABLE** para capturar el audio del sistema en 3 pasos:
+
+1. Instala el driver gratuito [**VB-CABLE Virtual Audio Device**](https://vb-audio.com/Cable/).
+2. En Configuración de Sonido de Windows, selecciona **`CABLE Input (VB-Audio Virtual Cable)`** como dispositivo de salida predeterminado.
+3. Abre `carnotaurus-audio-windows-portable.exe`: detecta automáticamente `CABLE Output`, procesa el DSP y envía el audio a tus audífonos o bocinas reales (si instalas VB-CABLE con la app abierta, lo detecta sola).
+
+> El enrutamiento HRTF `.sofa` completo, el control de Quantum PipeWire y el Auto-Bypass de llamadas son exclusivos de Linux.
